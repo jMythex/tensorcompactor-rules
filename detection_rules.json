@@ -1,0 +1,3668 @@
+{
+ "version": 2,
+ "updated": "2026-12-22",
+ "description": "JMX TensorCompactor – Erkennungs-Regeln. Signaturen und Formen nach dem Vorbild von ComfyUI (model_detection.py) und InvokeAI (model_manager/configs), eigenständig formuliert.",
+ "updateUrl": "",
+ "stripPrefixes": [
+  "model.diffusion_model.",
+  "diffusion_model.",
+  "base_model.model.",
+  "lora_unet_",
+  "lora_transformer_",
+  "lycoris_",
+  "transformer.",
+  "unet.",
+  "model.model.",
+  "net.",
+  "control_model.",
+  "model.",
+  "model_diffusion_model_",
+  "diffusion_model_",
+  "model_model_",
+  "net_"
+ ],
+ "components": {
+  "vae": [
+   "first_stage_model.",
+   "vae."
+  ],
+  "te": [
+   "cond_stage_model.",
+   "conditioner.",
+   "text_encoders.",
+   "text_encoder."
+  ]
+ },
+ "lora": {
+  "minShare": 0.5,
+  "suffixes": {
+   ".lora_down.weight": "in",
+   ".lora_up.weight": "out",
+   ".lora_a.weight": "in",
+   ".lora_b.weight": "out",
+   ".lora_a.default.weight": "in",
+   ".lora_b.default.weight": "out",
+   ".lora.down.weight": "in",
+   ".lora.up.weight": "out",
+   "_lora.down.weight": "in",
+   "_lora.up.weight": "out",
+   ".lora_mid.weight": "other",
+   ".alpha": "other",
+   ".dora_scale": "kind:DoRA",
+   ".hada_w1_a": "out+kind:LoHa",
+   ".hada_w1_b": "in+kind:LoHa",
+   ".hada_w2_a": "kind:LoHa",
+   ".hada_w2_b": "kind:LoHa",
+   ".hada_t1": "kind:LoHa",
+   ".hada_t2": "kind:LoHa",
+   ".lokr_w1": "kind:LoKr",
+   ".lokr_w2": "kind:LoKr",
+   ".lokr_w1_a": "kind:LoKr",
+   ".lokr_w1_b": "kind:LoKr",
+   ".lokr_w2_a": "kind:LoKr",
+   ".lokr_w2_b": "kind:LoKr",
+   ".lokr_t2": "kind:LoKr",
+   ".oft_blocks": "kind:OFT",
+   ".oft_diag": "kind:OFT",
+   ".diff": "kind:Full-Diff",
+   ".diff_b": "kind:Full-Diff",
+   "_lora1.down.weight": "in",
+   "_lora1.up.weight": "out",
+   "_lora2.down.weight": "in",
+   "_lora2.up.weight": "out"
+  },
+  "textEncoderPrefixes": [
+   "lora_te_",
+   "lora_te1_",
+   "lora_te2_",
+   "lora_te3_",
+   "text_encoder.",
+   "text_encoder_2.",
+   "text_encoders.",
+   "te1.",
+   "te2.",
+   "lora_te."
+  ]
+ },
+ "rules": [
+  {
+   "id": "control-lora",
+   "view": "raw",
+   "any": [
+    "lora_controlnet"
+   ],
+   "arch": "SDXL",
+   "type": "CONTROLNET",
+   "loraType": "CONTROLNET",
+   "details": "Control-LoRA"
+  },
+  {
+   "id": "embedding",
+   "view": "raw",
+   "maxTensors": 10,
+   "any": [
+    "emb_params",
+    "string_to_param",
+    "clip_l",
+    "clip_g"
+   ],
+   "arch": "?",
+   "archFallback": "ANY",
+   "type": "EMBEDDING",
+   "dims": [
+    {
+     "keys": [
+      "emb_params",
+      "string_to_param.*"
+     ],
+     "side": "in",
+     "map": {
+      "768": {
+       "arch": "SD1.X"
+      },
+      "1024": {
+       "arch": "SD2.X"
+      }
+     }
+    }
+   ],
+   "variants": [
+    {
+     "any": [
+      "clip_g"
+     ],
+     "arch": "SDXL",
+     "force": true
+    }
+   ]
+  },
+  {
+   "id": "ip-adapter-flux-xlabs",
+   "view": "raw",
+   "any": [
+    "double_blocks.0.processor.ip_adapter_double_stream_k_proj",
+    "ip_adapter_proj_model"
+   ],
+   "arch": "FLUX",
+   "type": "IP ADAPTER"
+  },
+  {
+   "id": "flux-redux",
+   "view": "raw",
+   "all": [
+    "redux_up",
+    "redux_down"
+   ],
+   "arch": "FLUX",
+   "type": "IP ADAPTER",
+   "details": "Redux"
+  },
+  {
+   "id": "ip-adapter",
+   "view": "raw",
+   "all": [
+    "image_proj"
+   ],
+   "any": [
+    "ip_adapter"
+   ],
+   "arch": "?",
+   "archFallback": "ANY",
+   "type": "IP ADAPTER",
+   "dims": [
+    {
+     "keys": [
+      "ip_adapter.1.to_k_ip",
+      "ip_adapter.0.to_k_ip"
+     ],
+     "side": "in",
+     "map": {
+      "768": {
+       "arch": "SD1.X"
+      },
+      "1024": {
+       "arch": "SD2.X"
+      },
+      "2048": {
+       "arch": "SDXL"
+      },
+      "4096": {
+       "arch": "FLUX"
+      }
+     }
+    }
+   ],
+   "variants": [
+    {
+     "any": [
+      "image_proj.latents"
+     ],
+     "text": "Plus"
+    },
+    {
+     "any": [
+      "image_proj.perceiver_resampler",
+      "image_proj.proj.0"
+     ],
+     "text": "FaceID"
+    }
+   ]
+  },
+  {
+   "id": "t2i-adapter",
+   "view": "raw",
+   "any": [
+    "adapter.body.0",
+    "body.0.resnets.0",
+    "body.0.block1"
+   ],
+   "none": [
+    "input_blocks.0.0",
+    "down_blocks.0.resnets.0"
+   ],
+   "arch": "?",
+   "archFallback": "ANY",
+   "type": "T2I ADAPTER",
+   "dims": [
+    {
+     "keys": [
+      "adapter.conv_in",
+      "conv_in"
+     ],
+     "side": "in",
+     "map": {
+      "192": {
+       "arch": "SD1.X"
+      },
+      "768": {
+       "arch": "SDXL"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "animatediff",
+   "any": [
+    "down_blocks.0.motion_modules",
+    "mid_block.motion_modules",
+    "up_blocks.0.motion_modules"
+   ],
+   "none": [
+    "down_blocks.0.resnets.0"
+   ],
+   "arch": "ANIMATEDIFF",
+   "type": "MOTION MODULE"
+  },
+  {
+   "id": "minimax-h3-controlnet",
+   "mode": "model",
+   "all": [
+    "control_proj_in",
+    "control_blocks.0.attn.qkv_proj"
+   ],
+   "type": "CONTROLNET",
+   "details": "Fun Union",
+   "arch": "MINIMAX H3"
+  },
+  {
+   "id": "qwen21-controlnet",
+   "mode": "model",
+   "all": [
+    "control_img_in",
+    "control_blocks.0.img_mlp.out"
+   ],
+   "type": "CONTROLNET",
+   "details": "Fun Union",
+   "arch": "QWEN IMAGE 2.1"
+  },
+  {
+   "id": "qwen-fun-controlnet",
+   "mode": "model",
+   "all": [
+    "control_img_in",
+    "control_blocks.0.img_mod"
+   ],
+   "type": "CONTROLNET",
+   "details": "Fun Union",
+   "arch": "QWEN IMAGE"
+  },
+  {
+   "id": "qwen-blockwise-controlnet",
+   "mode": "model",
+   "all": [
+    "controlnet_blocks.0.y_rms"
+   ],
+   "type": "CONTROLNET",
+   "details": "Blockwise",
+   "arch": "QWEN IMAGE"
+  },
+  {
+   "id": "zimage-controlnet",
+   "mode": "model",
+   "any": [
+    "control_all_x_embedder"
+   ],
+   "type": "CONTROLNET",
+   "details": "Fun Union",
+   "arch": "Z-IMAGE"
+  },
+  {
+   "id": "anima-lllite",
+   "mode": "model",
+   "any": [
+    "lllite_conditioning1.conv1"
+   ],
+   "type": "CONTROLNET",
+   "details": "LLLite",
+   "arch": "ANIMA"
+  },
+  {
+   "id": "wan-uni3c",
+   "mode": "model",
+   "any": [
+    "controlnet_patch_embedding"
+   ],
+   "type": "CONTROLNET",
+   "details": "Uni3C",
+   "arch": "WAN"
+  },
+  {
+   "id": "wan-multitalk",
+   "mode": "model",
+   "all": [
+    "audio_proj.proj1",
+    "blocks.0.audio_cross_attn"
+   ],
+   "none": [
+    "blocks.0.self_attn"
+   ],
+   "type": "MODEL PATCH",
+   "details": "MultiTalk/InfiniteTalk",
+   "arch": "WAN"
+  },
+  {
+   "id": "ltx-duration-head",
+   "mode": "model",
+   "any": [
+    "duration_head.attention_pooler",
+    "attention_pooler.query_tokens"
+   ],
+   "maxTensors": 100,
+   "type": "MODEL PATCH",
+   "details": "Duration Head",
+   "arch": "LTX-2"
+  },
+  {
+   "id": "sana-controlnet",
+   "mode": "model",
+   "all": [
+    "controlnet_blocks.0",
+    "caption_norm"
+   ],
+   "type": "CONTROLNET",
+   "arch": "SANA"
+  },
+  {
+   "id": "sd3-controlnet",
+   "mode": "model",
+   "all": [
+    "controlnet_blocks.0",
+    "pos_embed.proj",
+    "time_text_embed.text_embedder"
+   ],
+   "none": [
+    "controlnet_x_embedder",
+    "single_transformer_blocks.0",
+    "transformer_blocks.0.img_mlp"
+   ],
+   "type": "CONTROLNET",
+   "arch": "SD 3.5"
+  },
+  {
+   "id": "flux-controlnet",
+   "any": [
+    "controlnet_blocks.0"
+   ],
+   "any2": [
+    "double_blocks.0",
+    "transformer_blocks.0",
+    "single_transformer_blocks.0",
+    "controlnet_x_embedder",
+    "pos_embed_input"
+   ],
+   "arch": "FLUX",
+   "type": "CONTROLNET",
+   "dims": [
+    {
+     "keys": [
+      "transformer_blocks.0.attn.to_q",
+      "double_blocks.0.img_attn.qkv"
+     ],
+     "side": "in",
+     "map": {
+      "1536": {
+       "arch": "SD 3.5"
+      },
+      "2432": {
+       "arch": "SD 3.5"
+      },
+      "3072": {
+       "arch": "FLUX"
+      }
+     }
+    }
+   ],
+   "variants": [
+    {
+     "any": [
+      "transformer_blocks.0.img_mlp"
+     ],
+     "arch": "QWEN IMAGE",
+     "force": true
+    },
+    {
+     "any": [
+      "controlnet_mode_embedder",
+      "single_transformer_blocks.0"
+     ],
+     "text": "Union/Pro"
+    }
+   ]
+  },
+  {
+   "id": "sd-controlnet",
+   "any": [
+    "input_hint_block.0",
+    "zero_convs.0",
+    "controlnet_cond_embedding.conv_in",
+    "controlnet_down_blocks.0"
+   ],
+   "arch": "?",
+   "archFallback": "ANY",
+   "type": "CONTROLNET",
+   "dims": [
+    {
+     "keys": [
+      "*attn2.to_k"
+     ],
+     "side": "in",
+     "group": "base",
+     "map": {
+      "768": {
+       "arch": "SD1.X"
+      },
+      "1024": {
+       "arch": "SD2.X"
+      },
+      "2048": {
+       "arch": "SDXL"
+      }
+     }
+    },
+    {
+     "keys": [
+      "label_emb.0.0",
+      "add_embedding.linear_1"
+     ],
+     "side": "in",
+     "group": "base",
+     "map": {
+      "2816": {
+       "arch": "SDXL"
+      }
+     }
+    }
+   ],
+   "variants": [
+    {
+     "any": [
+      "task_embedding",
+      "control_add_embedding",
+      "controlnet_mode_embedder"
+     ],
+     "text": "Union"
+    }
+   ]
+  },
+  {
+   "id": "minimax-h3",
+   "any": [
+    "video_patch_proj",
+    "final_layer.video_out",
+    "token_refiner.blocks.0",
+    "token_refiner.refiner_blocks.0",
+    "pdd_proj_out.0"
+   ],
+   "none": [
+    "context_embedder.token_refiner",
+    "txt_in.individual_token_refiner"
+   ],
+   "variants": [
+    {
+     "mode": "model",
+     "any": [
+      "audio_patch_proj",
+      "audio_proj_in"
+     ],
+     "text": "Video + Audio"
+    },
+    {
+     "mode": "model",
+     "all": [
+      "video_patch_proj"
+     ],
+     "none": [
+      "audio_patch_proj"
+     ],
+     "text": "Image"
+    },
+    {
+     "mode": "model",
+     "any": [
+      "pdd_proj_out.0"
+     ],
+     "text": "Image"
+    }
+   ],
+   "arch": "MINIMAX H3"
+  },
+  {
+   "id": "minimax-h3-blocks",
+   "all": [
+    "blocks.0.attn.qkv_proj"
+   ],
+   "dims": [
+    {
+     "keys": [
+      "blocks.0.attn.qkv_proj"
+     ],
+     "side": "in",
+     "required": true,
+     "map": {
+      "5376": {}
+     }
+    }
+   ],
+   "arch": "MINIMAX H3"
+  },
+  {
+   "id": "qwen-image-21",
+   "any": [
+    "txt_in.text_norm",
+    "transformer_blocks.0.img_mlp.gate_up",
+    "transformer_blocks.0.img_mlp.gate_layer",
+    "transformer_blocks.0.img_mlp.out"
+   ],
+   "arch": "QWEN IMAGE 2.1"
+  },
+  {
+   "id": "krea2",
+   "any": [
+    "txtfusion",
+    "text_fusion.projector",
+    "text_fusion.layerwise_blocks.0",
+    "blocks.0.attn.wq",
+    "txtmlp"
+   ],
+   "arch": "KREA 2"
+  },
+  {
+   "id": "ideogram4",
+   "any": [
+    "embed_image_indicator",
+    "llm_cond_proj"
+   ],
+   "variants": [
+    {
+     "mode": "model",
+     "any": [
+      "ref_latent_proj"
+     ],
+     "text": "4.6"
+    },
+    {
+     "mode": "model",
+     "none": [
+      "ref_latent_proj"
+     ],
+     "text": "4.0"
+    }
+   ],
+   "arch": "IDEOGRAM 4"
+  },
+  {
+   "id": "fibo2",
+   "any": [
+    "perceiver.latent_queries",
+    "perceiver.layers.0.cross_attention"
+   ],
+   "arch": "FIBO 2"
+  },
+  {
+   "id": "fibo",
+   "all": [
+    "caption_projection.0.linear",
+    "single_transformer_blocks.0"
+   ],
+   "arch": "FIBO"
+  },
+  {
+   "id": "boogu",
+   "any": [
+    "double_stream_layers.0",
+    "single_stream_layers.0"
+   ],
+   "arch": "BOOGU IMAGE"
+  },
+  {
+   "id": "omnigen2-boogu-breite",
+   "mode": "lora",
+   "any": [
+    "layers.0.attn.to_q",
+    "noise_refiner.0.attn.to_q"
+   ],
+   "dims": [
+    {
+     "keys": [
+      "layers.0.attn.to_q",
+      "noise_refiner.0.attn.to_q"
+     ],
+     "side": "in",
+     "required": true,
+     "map": {
+      "2520": {
+       "arch": "OMNIGEN2"
+      },
+      "3360": {
+       "arch": "BOOGU IMAGE"
+      }
+     }
+    }
+   ],
+   "arch": "?"
+  },
+  {
+   "id": "lora-layers-breite",
+   "mode": "lora",
+   "any": [
+    "layers.0.attention",
+    "layers.0.feed_forward"
+   ],
+   "dims": [
+    {
+     "keys": [
+      "layers.0.attention.qkv",
+      "layers.0.attention.to_q",
+      "layers.0.feed_forward.w1",
+      "layers.0.feed_forward.w13"
+     ],
+     "side": "in",
+     "required": true,
+     "map": {
+      "4608": {
+       "arch": "IDEOGRAM 4"
+      },
+      "3584": {
+       "arch": "FIBO 2"
+      }
+     }
+    }
+   ],
+   "arch": "?"
+  },
+  {
+   "id": "lens",
+   "any": [
+    "transformer_blocks.0.attn.img_qkv",
+    "transformer_blocks.0.img_mlp.w1"
+   ],
+   "arch": "LENS"
+  },
+  {
+   "id": "nucleus-image",
+   "any": [
+    "transformer_blocks.0.encoder_proj",
+    "transformer_blocks.3.img_mlp.experts"
+   ],
+   "arch": "NUCLEUS IMAGE"
+  },
+  {
+   "id": "moss-image",
+   "any": [
+    "shared_block_modulation",
+    "layers.0.proj.ffn_up_gate",
+    "layers.0.proj.qkv",
+    "layers.0.proj.q"
+   ],
+   "arch": "MOSS IMAGE"
+  },
+  {
+   "id": "pan2",
+   "any": [
+    "context_type_embedding",
+    "transformer_blocks.0.scale_shift_table_context"
+   ],
+   "arch": "PAN 2"
+  },
+  {
+   "id": "pan2-lora",
+   "mode": "lora",
+   "all": [
+    "transformer_blocks.0.attn.add_q_proj"
+   ],
+   "dims": [
+    {
+     "keys": [
+      "transformer_blocks.0.attn.to_q"
+     ],
+     "side": "in",
+     "required": true,
+     "map": {
+      "4096": {}
+     }
+    },
+    {
+     "keys": [
+      "transformer_blocks"
+     ],
+     "side": "count",
+     "required": true,
+     "map": {
+      "44": {}
+     }
+    }
+   ],
+   "arch": "PAN 2"
+  },
+  {
+   "id": "joyimage",
+   "any": [
+    "double_blocks.0.attn.img_attn_qkv",
+    "double_blocks.0.attn.img_attn_proj",
+    "double_blocks.0.img_mod.modulate_table"
+   ],
+   "arch": "JOYIMAGE"
+  },
+  {
+   "id": "hidream-o1",
+   "any": [
+    "t_embedder1",
+    "x_embedder.proj1",
+    "final_layer2"
+   ],
+   "arch": "HIDREAM O1"
+  },
+  {
+   "id": "sensenova-u1",
+   "mode": "model",
+   "all": [
+    "patch_embed.patch_embedding",
+    "layers.0.self_attn.q_proj",
+    "head.conv1"
+   ],
+   "variants": [
+    {
+     "any": [
+      "noise_scale_embedder"
+     ],
+     "text": "U1.5"
+    }
+   ],
+   "arch": "SENSENOVA U1"
+  },
+  {
+   "id": "cosmos3",
+   "any": [
+    "layers.0.mlp_moe_gen",
+    "norm_moe_gen"
+   ],
+   "arch": "COSMOS 3"
+  },
+  {
+   "id": "pixeldit",
+   "any": [
+    "*patch_blocks.0.attn.qkv_x",
+    "*pixel_blocks.0.compress_to_attn"
+   ],
+   "variants": [
+    {
+     "mode": "model",
+     "any": [
+      "lq_proj",
+      "*lq_proj.latent_proj"
+     ],
+     "text": "PiD (Decoder/Upscaler)"
+    }
+   ],
+   "arch": "PIXELDIT"
+  },
+  {
+   "id": "seedvr2",
+   "any": [
+    "vid_in.proj",
+    "blocks.0.attn.proj_qkv",
+    "blocks.0.attn.proj_out.vid"
+   ],
+   "dims": [
+    {
+     "keys": [
+      "vid_in.proj"
+     ],
+     "side": "out",
+     "mode": "model",
+     "map": {
+      "2560": {
+       "variant": "3B"
+      },
+      "3072": {
+       "variant": "7B"
+      }
+     }
+    }
+   ],
+   "arch": "SEEDVR2"
+  },
+  {
+   "id": "sana-video-25",
+   "any": [
+    "video.text_conditioning_projection",
+    "audio.av_audio_affine",
+    "audio.blocks.0.av_cross_attn"
+   ],
+   "details": "Video + Audio",
+   "arch": "SANA VIDEO 2.5"
+  },
+  {
+   "id": "helios",
+   "any": [
+    "patch_short",
+    "patch_mid",
+    "patch_long"
+   ],
+   "arch": "HELIOS"
+  },
+  {
+   "id": "kandinsky6",
+   "any": [
+    "video_text_transformer_blocks.0",
+    "audio_text_transformer_blocks.0",
+    "visual_transformer_blocks.0.video_dec_block"
+   ],
+   "arch": "KANDINSKY 6"
+  },
+  {
+   "id": "kandinsky6-sr",
+   "all": [
+    "pooled_bias",
+    "visual_transformer_blocks.0"
+   ],
+   "details": "Super Resolution",
+   "arch": "KANDINSKY 6"
+  },
+  {
+   "id": "hunyuan3d-2",
+   "mode": "model",
+   "all": [
+    "latent_in",
+    "cond_in"
+   ],
+   "details": "2.0",
+   "arch": "HUNYUAN 3D"
+  },
+  {
+   "id": "hunyuan3d-2-lora",
+   "mode": "lora",
+   "all": [
+    "double_blocks.0.img_attn.qkv"
+   ],
+   "dims": [
+    {
+     "keys": [
+      "double_blocks.0.img_attn.qkv"
+     ],
+     "side": "in",
+     "required": true,
+     "map": {
+      "1024": {}
+     }
+    }
+   ],
+   "details": "2.0",
+   "arch": "HUNYUAN 3D"
+  },
+  {
+   "id": "direct3d-v3",
+   "any": [
+    "decoder.res_blocks.0.compact_proj"
+   ],
+   "arch": "DIRECT3D V3"
+  },
+  {
+   "id": "hunyuan3d-21",
+   "any": [
+    "blocks.0.attn1.out_proj"
+   ],
+   "dims": [
+    {
+     "keys": [
+      "blocks.0.attn1.out_proj"
+     ],
+     "side": "in",
+     "required": true,
+     "map": {
+      "2048": {}
+     }
+    }
+   ],
+   "details": "2.1",
+   "arch": "HUNYUAN 3D"
+  },
+  {
+   "id": "trellis2",
+   "any": [
+    "img2shape",
+    "shape2txt",
+    "img2shape_512"
+   ],
+   "variants": [
+    {
+     "any": [
+      "img2shape.blocks.0.cross_attn.proj_linear",
+      "shape2txt.blocks.0.cross_attn.proj_linear"
+     ],
+     "text": "Pixal3D"
+    }
+   ],
+   "arch": "TRELLIS 2"
+  },
+  {
+   "id": "triposplat",
+   "any": [
+    "cam_out_layer",
+    "noise_repo_layers.0"
+   ],
+   "arch": "TRIPOSPLAT"
+  },
+  {
+   "id": "ace-step-15",
+   "any": [
+    "encoder.lyric_encoder.layers.0",
+    "decoder.layers.0.cross_attn_norm",
+    "decoder.layers.0.cross_attn",
+    "layers.0.cross_attn_norm",
+    "layers.0.cross_attn.q_proj",
+    "layers.0.cross_attn.to_q"
+   ],
+   "none": [
+    "layers.0.cross_attn.to_kv",
+    "rotary_pos_emb.inv_freq"
+   ],
+   "details": "1.5",
+   "arch": "ACE-STEP"
+  },
+  {
+   "id": "ace-music-flash",
+   "any": [
+    "embeddings.hk_music_token_pair_proj",
+    "embeddings.hk_music_token_embed"
+   ],
+   "arch": "ACE MUSIC FLASH"
+  },
+  {
+   "id": "ace-step-1",
+   "any": [
+    "genre_embedder",
+    "speaker_embedder",
+    "transformer_blocks.0.cross_attn.add_q_proj",
+    "transformer_blocks.0.cross_attn.to_q"
+   ],
+   "none": [
+    "transformer_blocks.0.self_attn.to_qkv",
+    "global_cond_embedder"
+   ],
+   "details": "1.0",
+   "arch": "ACE-STEP"
+  },
+  {
+   "id": "stable-audio-3",
+   "any": [
+    "transformer_blocks.0.self_attn.to_qkv"
+   ],
+   "none": [
+    "cond_layer_logits"
+   ],
+   "details": "3.0",
+   "arch": "STABLE AUDIO"
+  },
+  {
+   "id": "minimax-music3",
+   "any": [
+    "cond_layer_logits",
+    "diffusion_transformer.transformer.layers.0",
+    "transformer_blocks.0.ff_in"
+   ],
+   "arch": "MINIMAX MUSIC 3"
+  },
+  {
+   "id": "yue2",
+   "mode": "model",
+   "all": [
+    "vae2llm",
+    "llm2vae",
+    "latent_pos_embed.pe"
+   ],
+   "arch": "YUE 2"
+  },
+  {
+   "id": "stable-audio",
+   "mode": "model",
+   "all": [
+    "preprocess_conv",
+    "postprocess_conv"
+   ],
+   "any": [
+    "to_timestep_embed.0",
+    "timestep_proj.0"
+   ],
+   "variants": [
+    {
+     "any": [
+      "global_cond_embedder",
+      "transformer.global_cond_embedder"
+     ],
+     "text": "3.0"
+    }
+   ],
+   "arch": "STABLE AUDIO"
+  },
+  {
+   "id": "longcat-audio",
+   "any": [
+    "latent_cond_embedder",
+    "adaln_global_mlp",
+    "blocks.0.adaln_scale_shift"
+   ],
+   "arch": "LONGCAT AUDIO"
+  },
+  {
+   "id": "prx",
+   "any": [
+    "blocks.0.attention.img_qkv_proj",
+    "blocks.0.attention.txt_kv_proj"
+   ],
+   "arch": "PRX"
+  },
+  {
+   "id": "glm-image",
+   "any": [
+    "glyph_projector",
+    "prior_token_embedding"
+   ],
+   "arch": "GLM IMAGE"
+  },
+  {
+   "id": "motif-video",
+   "mode": "model",
+   "all": [
+    "x_embedder.proj",
+    "context_embedder.linear_1",
+    "single_transformer_blocks.0"
+   ],
+   "arch": "MOTIF VIDEO"
+  },
+  {
+   "id": "sam3",
+   "mode": "model",
+   "any": [
+    "detector.backbone.vision_backbone"
+   ],
+   "type": "SEGMENTATION",
+   "arch": "SAM 3"
+  },
+  {
+   "id": "depth-anything-3",
+   "mode": "model",
+   "all": [
+    "backbone.embeddings.patch_embeddings",
+    "head.projects.0"
+   ],
+   "type": "DEPTH",
+   "arch": "DEPTH ANYTHING 3"
+  },
+  {
+   "id": "auraflow",
+   "any": [
+    "double_layers.0.attn.w1q",
+    "joint_transformer_blocks.0",
+    "single_layers.0"
+   ],
+   "arch": "AURAFLOW"
+  },
+  {
+   "id": "flux3",
+   "any": [
+    "content_mode_blocks.image.0",
+    "content_mode_blocks.image_cond.0",
+    "mode_blocks.image.0",
+    "mode_blocks.image_cond.0",
+    "txt_mode_blocks.0",
+    "early_stream_modulations",
+    "single_stream_modulations.txt",
+    "emb_in.image",
+    "x_embedders.image",
+    "single_blocks.0.q_proj",
+    "single_blocks.0.mlp_in",
+    "single_transformer_blocks.0.ff.linear_in"
+   ],
+   "arch": "FLUX3",
+   "dims": [
+    {
+     "keys": [
+      "content_mode_blocks.image.0.attn_out",
+      "mode_blocks.image.0.attn.to_q"
+     ],
+     "side": "in",
+     "mode": "model",
+     "map": {
+      "3072": {
+       "variant": "Klein"
+      }
+     }
+    }
+   ],
+   "variants": [
+    {
+     "mode": "model",
+     "any": [
+      "ref_time_in",
+      "ref_timestep_embedder"
+     ],
+     "text": "Distilled"
+    },
+    {
+     "mode": "model",
+     "all": [
+      "txt_in"
+     ],
+     "none": [
+      "ref_time_in"
+     ],
+     "text": "Base"
+    }
+   ]
+  },
+  {
+   "id": "hunyuan-video",
+   "any": [
+    "txt_in.individual_token_refiner",
+    "context_embedder.token_refiner",
+    "double_blocks.0.img_mlp.fc1",
+    "double_blocks.0.img_mod.linear",
+    "double_blocks.0.img_attn_q_norm",
+    "single_blocks.0.modulation.linear",
+    "byt5_in"
+   ],
+   "none": [
+    "double_stream_modulation_img"
+   ],
+   "arch": "HUNYUAN VIDEO",
+   "dims": [
+    {
+     "keys": [
+      "img_in.proj",
+      "x_embedder.proj"
+     ],
+     "side": "ndim",
+     "mode": "model",
+     "map": {
+      "4": {
+       "arch": "HUNYUAN IMAGE"
+      }
+     }
+    },
+    {
+     "keys": [
+      "img_in.proj"
+     ],
+     "side": "in",
+     "mode": "model",
+     "map": {
+      "33": {
+       "variant": "I2V"
+      },
+      "32": {
+       "variant": "I2V (SkyReels)"
+      }
+     }
+    },
+    {
+     "keys": [
+      "transformer_blocks.0.attn.to_q",
+      "double_blocks.0.img_attn_qkv",
+      "double_blocks.0.img_attn.qkv"
+     ],
+     "side": "in",
+     "mode": "lora",
+     "map": {
+      "2048": {
+       "arch": "HUNYUAN VIDEO 1.5"
+      },
+      "3584": {
+       "arch": "HUNYUAN IMAGE"
+      }
+     }
+    }
+   ],
+   "variants": [
+    {
+     "any": [
+      "vision_in",
+      "cond_type_embedding",
+      "cond_type_embed",
+      "image_embedder"
+     ],
+     "arch": "HUNYUAN VIDEO 1.5",
+     "force": true
+    }
+   ]
+  },
+  {
+   "id": "flux2",
+   "any": [
+    "double_stream_modulation_img",
+    "single_transformer_blocks.0.attn.to_qkv_mlp_proj",
+    "single_stream_modulation"
+   ],
+   "arch": "FLUX2",
+   "dims": [
+    {
+     "keys": [
+      "img_in",
+      "x_embedder"
+     ],
+     "side": "out",
+     "group": "size",
+     "map": {
+      "3072": {
+       "variant": "Klein 4B"
+      },
+      "4096": {
+       "variant": "Klein 9B"
+      },
+      "6144": {
+       "variant": "Dev"
+      }
+     }
+    },
+    {
+     "keys": [
+      "double_blocks.0.img_attn.qkv",
+      "single_blocks.0.linear1",
+      "transformer_blocks.0.attn.to_q",
+      "single_transformer_blocks.0.attn.to_qkv_mlp_proj"
+     ],
+     "side": "in",
+     "group": "size",
+     "map": {
+      "3072": {
+       "variant": "Klein 4B"
+      },
+      "4096": {
+       "variant": "Klein 9B"
+      },
+      "6144": {
+       "variant": "Dev"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "chroma",
+   "any": [
+    "distilled_guidance_layer"
+   ],
+   "arch": "CHROMA",
+   "variants": [
+    {
+     "any": [
+      "nerf_blocks.0"
+     ],
+     "text": "Radiance (Pixel)"
+    }
+   ]
+  },
+  {
+   "id": "ovis-image",
+   "any": [
+    "context_embedder_norm",
+    "double_blocks.0.img_mlp.gate_proj"
+   ],
+   "arch": "OVIS IMAGE"
+  },
+  {
+   "id": "longcat-image",
+   "mode": "model",
+   "all": [
+    "double_blocks.0.img_attn.qkv",
+    "txt_in"
+   ],
+   "none": [
+    "vector_in",
+    "distilled_guidance_layer"
+   ],
+   "dims": [
+    {
+     "keys": [
+      "txt_in"
+     ],
+     "side": "in",
+     "required": true,
+     "map": {
+      "3584": {}
+     }
+    }
+   ],
+   "arch": "LONGCAT IMAGE"
+  },
+  {
+   "id": "longcat-bria-diffusers",
+   "mode": "model",
+   "all": [
+    "time_embed.timestep_embedder",
+    "single_transformer_blocks.0",
+    "context_embedder"
+   ],
+   "dims": [
+    {
+     "keys": [
+      "context_embedder"
+     ],
+     "side": "in",
+     "required": true,
+     "map": {
+      "3584": {
+       "arch": "LONGCAT IMAGE"
+      },
+      "4096": {
+       "arch": "BRIA"
+      }
+     }
+    }
+   ],
+   "arch": "?"
+  },
+  {
+   "id": "flux",
+   "any": [
+    "double_blocks.0.img_attn.qkv",
+    "double_blocks.0.img_attn.proj",
+    "single_blocks.0.linear1",
+    "double_blocks.0.img_attn.norm.key_norm",
+    "single_transformer_blocks.0.proj_mlp",
+    "single_transformer_blocks.0.attn.to_q",
+    "single_transformer_blocks.0.proj_out",
+    "double_blocks.0.qkv",
+    "double_blocks.0.proj"
+   ],
+   "arch": "FLUX",
+   "dims": [
+    {
+     "keys": [
+      "single_blocks.0.linear1"
+     ],
+     "side": "ratio",
+     "map": {
+      "9": {
+       "arch": "FLUX2"
+      }
+     }
+    },
+    {
+     "keys": [
+      "double_blocks",
+      "transformer_blocks"
+     ],
+     "side": "count",
+     "map": {
+      "5": {
+       "arch": "FLUX2"
+      },
+      "8": {
+       "arch": "FLUX2"
+      }
+     }
+    },
+    {
+     "keys": [
+      "double_blocks.0.img_attn.qkv",
+      "double_blocks.0.img_attn.proj",
+      "transformer_blocks.0.attn.to_q"
+     ],
+     "side": "in",
+     "map": {
+      "6144": {
+       "arch": "FLUX2"
+      },
+      "4096": {
+       "arch": "FLUX2"
+      }
+     }
+    },
+    {
+     "keys": [
+      "img_in",
+      "x_embedder"
+     ],
+     "side": "out",
+     "group": "size",
+     "ifArch": "FLUX2",
+     "map": {
+      "3072": {
+       "variant": "Klein 4B"
+      },
+      "4096": {
+       "variant": "Klein 9B"
+      },
+      "6144": {
+       "variant": "Dev"
+      }
+     }
+    },
+    {
+     "keys": [
+      "double_blocks.0.img_attn.qkv",
+      "single_blocks.0.linear1"
+     ],
+     "side": "in",
+     "group": "size",
+     "ifArch": "FLUX2",
+     "map": {
+      "3072": {
+       "variant": "Klein 4B"
+      },
+      "4096": {
+       "variant": "Klein 9B"
+      },
+      "6144": {
+       "variant": "Dev"
+      }
+     }
+    },
+    {
+     "keys": [
+      "img_in",
+      "x_embedder"
+     ],
+     "side": "in",
+     "mode": "model",
+     "ifArch": "FLUX",
+     "map": {
+      "384": {
+       "variant": "Fill (Inpaint)"
+      },
+      "128": {
+       "variant": "Canny/Depth"
+      }
+     }
+    },
+    {
+     "keys": [
+      "img_in",
+      "x_embedder"
+     ],
+     "side": "in",
+     "mode": "lora",
+     "ifArch": "FLUX",
+     "map": {
+      "128": {
+       "variant": "Control-LoRA (Canny/Depth)"
+      }
+     }
+    }
+   ],
+   "variants": [
+    {
+     "mode": "model",
+     "ifArch": "FLUX",
+     "any": [
+      "guidance_in",
+      "time_text_embed.guidance_embedder"
+     ],
+     "text": "Dev"
+    },
+    {
+     "mode": "model",
+     "ifArch": "FLUX",
+     "none": [
+      "guidance_in",
+      "time_text_embed.guidance_embedder"
+     ],
+     "text": "Schnell"
+    }
+   ],
+   "none": [
+    "joint_transformer_blocks.0",
+    "register_tokens"
+   ]
+  },
+  {
+   "id": "sd3",
+   "any": [
+    "joint_blocks.0.context_block.attn.qkv",
+    "joint_blocks.0.x_block.attn.qkv",
+    "joint_blocks.0.x_block.mlp.fc1",
+    "joint_blocks.0.context_block.mlp.fc1"
+   ],
+   "arch": "SD 3.5",
+   "dims": [
+    {
+     "keys": [
+      "joint_blocks"
+     ],
+     "side": "count",
+     "mode": "model",
+     "map": {
+      "38": {
+       "variant": "Large"
+      },
+      "24": {
+       "variant": "Medium"
+      }
+     }
+    }
+   ],
+   "variants": [
+    {
+     "any": [
+      "joint_blocks.0.x_block.attn2"
+     ],
+     "text": "Version 3.5"
+    }
+   ]
+  },
+  {
+   "id": "lora-transformer-breite",
+   "mode": "lora",
+   "all": [
+    "transformer_blocks.0.attn.to_q"
+   ],
+   "none": [
+    "transformer_blocks.0.attn.add_q_proj",
+    "single_transformer_blocks.0",
+    "transformer_blocks.0.img_mod",
+    "transformer_blocks.0.attn1"
+   ],
+   "dims": [
+    {
+     "keys": [
+      "transformer_blocks.0.attn.to_q"
+     ],
+     "side": "in",
+     "required": true,
+     "map": {
+      "4096": {
+       "arch": "QWEN IMAGE 2.1"
+      },
+      "5376": {
+       "arch": "MINIMAX H3"
+      },
+      "6144": {
+       "arch": "KREA 2"
+      }
+     }
+    }
+   ],
+   "arch": "?"
+  },
+  {
+   "id": "qwen-image",
+   "any": [
+    "transformer_blocks.0.img_mlp",
+    "transformer_blocks.0.img_mod",
+    "transformer_blocks.0.txt_mlp",
+    "txt_norm"
+   ],
+   "arch": "QWEN IMAGE",
+   "variants": [
+    {
+     "any": [
+      "__index_timestep_zero__"
+     ],
+     "text": "Edit 2511"
+    },
+    {
+     "any": [
+      "time_text_embed.addition_t_embedding"
+     ],
+     "text": "Layered"
+    }
+   ],
+   "dims": [
+    {
+     "keys": [
+      "txt_norm"
+     ],
+     "side": "in",
+     "mode": "model",
+     "map": {
+      "2560": {
+       "arch": "MAGE-FLOW"
+      }
+     }
+    },
+    {
+     "keys": [
+      "transformer_blocks"
+     ],
+     "side": "count",
+     "mode": "lora",
+     "map": {
+      "12": {
+       "arch": "MAGE-FLOW"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "hidream",
+   "any": [
+    "caption_projection.0.linear",
+    "double_stream_blocks.0",
+    "single_stream_blocks.0.block"
+   ],
+   "arch": "HIDREAM"
+  },
+  {
+   "id": "sd3-diffusers",
+   "all": [
+    "transformer_blocks.0.attn.add_q_proj"
+   ],
+   "none": [
+    "single_transformer_blocks.0",
+    "transformer_blocks.0.img_mlp",
+    "transformer_blocks.0.attn1"
+   ],
+   "arch": "SD 3.5",
+   "dims": [
+    {
+     "keys": [
+      "transformer_blocks.0.attn.to_q"
+     ],
+     "side": "in",
+     "map": {
+      "3072": {
+       "arch": "FLUX"
+      },
+      "1536": {
+       "variant": "Medium"
+      },
+      "2432": {
+       "variant": "Large"
+      },
+      "4096": {
+       "arch": "FLUX2",
+       "variant": "Klein 9B"
+      },
+      "6144": {
+       "arch": "FLUX2",
+       "variant": "Dev"
+      }
+     }
+    },
+    {
+     "keys": [
+      "transformer_blocks"
+     ],
+     "side": "count",
+     "map": {
+      "60": {
+       "arch": "QWEN IMAGE",
+       "variant": ""
+      }
+     }
+    },
+    {
+     "keys": [
+      "transformer_blocks"
+     ],
+     "side": "count",
+     "ifArch": "FLUX",
+     "map": {
+      "12": {
+       "arch": "MAGE-FLOW"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "omnigen2",
+   "any": [
+    "image_index_embedding",
+    "ref_image_refiner"
+   ],
+   "arch": "OMNIGEN2"
+  },
+  {
+   "id": "lumina-zimage",
+   "any": [
+    "noise_refiner.0",
+    "context_refiner.0",
+    "cap_embedder",
+    "all_x_embedder",
+    "layers.0.attention.qkv",
+    "layers.0.attention.to_q",
+    "layers.0.feed_forward.w1",
+    "layers.0.attn.to_q",
+    "layers.0.feed_forward.linear_1"
+   ],
+   "arch": "?",
+   "archFallback": "Z-IMAGE",
+   "dims": [
+    {
+     "keys": [
+      "cap_embedder.1",
+      "all_x_embedder.2-1",
+      "x_embedder"
+     ],
+     "side": "out",
+     "group": "dim",
+     "map": {
+      "3840": {
+       "arch": "Z-IMAGE"
+      },
+      "2304": {
+       "arch": "LUMINA 2"
+      }
+     }
+    },
+    {
+     "keys": [
+      "layers.0.attention.qkv",
+      "layers.0.attention.to_q",
+      "layers.0.attn.to_q",
+      "noise_refiner.0.attention.qkv",
+      "noise_refiner.0.attention.to_q",
+      "layers.0.feed_forward.w1"
+     ],
+     "side": "in",
+     "group": "dim",
+     "map": {
+      "3840": {
+       "arch": "Z-IMAGE"
+      },
+      "2304": {
+       "arch": "LUMINA 2"
+      }
+     }
+    }
+   ],
+   "variants": [
+    {
+     "any": [
+      "dec_net"
+     ],
+     "text": "Pixel-Variante"
+    },
+    {
+     "any": [
+      "clip_text_pooled_proj"
+     ],
+     "arch": "NEWBIE",
+     "force": true
+    },
+    {
+     "mode": "model",
+     "ifArch": "Z-IMAGE",
+     "all": [
+      "cap_embedder.1",
+      "x_embedder"
+     ],
+     "none": [
+      "cap_pad_token",
+      "x_pad_token",
+      "dec_net"
+     ],
+     "arch": "MING IMAGE",
+     "force": true
+    }
+   ]
+  },
+  {
+   "id": "cosmos-anima",
+   "any": [
+    "blocks.0.mlp.layer1",
+    "llm_adapter",
+    "blocks.block0",
+    "learnable_pos_embed",
+    "blocks.0.cross_attn.k_proj",
+    "blocks.0.self_attn.q_proj"
+   ],
+   "arch": "COSMOS",
+   "variants": [
+    {
+     "any": [
+      "llm_adapter"
+     ],
+     "arch": "ANIMA",
+     "force": true
+    },
+    {
+     "mode": "lora",
+     "none": [
+      "llm_adapter"
+     ],
+     "text": "Anima oder Cosmos Predict2"
+    }
+   ]
+  },
+  {
+   "id": "sana",
+   "any": [
+    "caption_norm",
+    "transformer_blocks.0.ff.conv_inverted",
+    "attention_y_norm",
+    "blocks.0.mlp.inverted_conv",
+    "blocks.0.attn.q_proj_cam",
+    "blocks.0.plucker_proj"
+   ],
+   "arch": "SANA",
+   "dims": [
+    {
+     "keys": [
+      "x_embedder.proj",
+      "patch_embedding"
+     ],
+     "side": "ndim",
+     "mode": "model",
+     "map": {
+      "5": {
+       "variant": "Video"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "wan",
+   "any": [
+    "head.modulation",
+    "blocks.0.cross_attn.k",
+    "blocks.0.self_attn.q",
+    "condition_embedder.time_embedder",
+    "blocks.0.attn2.to_k",
+    "blocks.0.ffn.0"
+   ],
+   "arch": "WAN",
+   "dims": [
+    {
+     "keys": [
+      "patch_embedding"
+     ],
+     "side": "in",
+     "mode": "model",
+     "map": {
+      "16": {
+       "variant": "T2V"
+      },
+      "36": {
+       "variant": "I2V"
+      }
+     }
+    },
+    {
+     "keys": [
+      "blocks.0.self_attn.q",
+      "blocks.0.attn1.to_q",
+      "blocks.0.cross_attn.k",
+      "blocks.0.attn2.to_k"
+     ],
+     "side": "in",
+     "map": {
+      "1536": {
+       "variant": "1.3B"
+      },
+      "3072": {
+       "variant": "2.2 TI2V 5B"
+      },
+      "5120": {
+       "variant": "14B"
+      }
+     }
+    }
+   ],
+   "variants": [
+    {
+     "any": [
+      "vace_patch_embedding",
+      "vace_blocks.0"
+     ],
+     "text": "VACE"
+    },
+    {
+     "any": [
+      "img_emb",
+      "condition_embedder.image_embedder"
+     ],
+     "text": "I2V"
+    },
+    {
+     "any": [
+      "control_adapter"
+     ],
+     "text": "Fun Control/Camera"
+    },
+    {
+     "any": [
+      "casual_audio_encoder"
+     ],
+     "text": "S2V"
+    },
+    {
+     "any": [
+      "face_adapter"
+     ],
+     "text": "Animate"
+    },
+    {
+     "any": [
+      "audio_proj"
+     ],
+     "text": "HuMo"
+    },
+    {
+     "any": [
+      "patch_embedding_mask"
+     ],
+     "text": "SCAIL-2"
+    },
+    {
+     "mode": "model",
+     "any": [
+      "patch_embedding_pose"
+     ],
+     "none": [
+      "patch_embedding_mask",
+      "face_adapter"
+     ],
+     "text": "SCAIL"
+    },
+    {
+     "any": [
+      "patch_embedding_global",
+      "music_injector"
+     ],
+     "text": "WanDancer"
+    },
+    {
+     "any": [
+      "lq_proj_in"
+     ],
+     "text": "RelayVSR"
+    },
+    {
+     "any": [
+      "condition_embedder.delta_embedder"
+     ],
+     "text": "AnyFlow"
+    }
+   ]
+  },
+  {
+   "id": "pixart",
+   "any": [
+    "t_block.1"
+   ],
+   "arch": "PIXART",
+   "variants": [
+    {
+     "any": [
+      "ar_embedder"
+     ],
+     "text": "Alpha"
+    }
+   ]
+  },
+  {
+   "id": "pixart-diffusers",
+   "all": [
+    "adaln_single",
+    "pos_embed.proj"
+   ],
+   "none": [
+    "caption_norm"
+   ],
+   "arch": "PIXART"
+  },
+  {
+   "id": "ltx",
+   "any": [
+    "adaln_single",
+    "audio_adaln_single",
+    "patchify_proj",
+    "audio_patchify_proj",
+    "av_cross_attn_video_scale_shift",
+    "audio_proj_in",
+    "transformer_blocks.0.audio_attn1"
+   ],
+   "none": [
+    "t_block",
+    "pos_embed.proj",
+    "caption_norm"
+   ],
+   "arch": "LTX VIDEO",
+   "variants": [
+    {
+     "any": [
+      "audio_adaln_single",
+      "audio_patchify_proj",
+      "audio_proj_in",
+      "transformer_blocks.0.audio_attn1",
+      "av_cross_attn_video_scale_shift",
+      "transformer_blocks.0.audio_ff"
+     ],
+     "arch": "LTX-2",
+     "force": true
+    },
+    {
+     "mode": "model",
+     "any": [
+      "keyframes_abs_pos_embedding"
+     ],
+     "text": "2.5"
+    }
+   ]
+  },
+  {
+   "id": "ltx-diffusers",
+   "all": [
+    "proj_in",
+    "time_embed.emb",
+    "caption_projection.linear_1",
+    "transformer_blocks.0.attn1"
+   ],
+   "none": [
+    "caption_norm"
+   ],
+   "mode": "model",
+   "arch": "LTX VIDEO"
+  },
+  {
+   "id": "hunyuan-dit",
+   "any": [
+    "mlp_t5.0"
+   ],
+   "arch": "HUNYUAN DIT"
+  },
+  {
+   "id": "mochi",
+   "any": [
+    "t5_yproj",
+    "transformer_blocks.0.attn1.add_q_proj"
+   ],
+   "arch": "MOCHI"
+  },
+  {
+   "id": "cogview4",
+   "any": [
+    "time_condition_embed"
+   ],
+   "arch": "COGVIEW4"
+  },
+  {
+   "id": "cogvideox",
+   "any": [
+    "patch_embed.text_proj",
+    "blocks.0.norm1.linear"
+   ],
+   "arch": "COGVIDEOX"
+  },
+  {
+   "id": "kandinsky5",
+   "any": [
+    "visual_transformer_blocks.0",
+    "text_transformer_blocks.0"
+   ],
+   "arch": "KANDINSKY 5",
+   "dims": [
+    {
+     "keys": [
+      "visual_embeddings.in_layer"
+     ],
+     "side": "out",
+     "mode": "model",
+     "map": {
+      "1792": {
+       "variant": "Lite"
+      },
+      "2560": {
+       "variant": "Image Lite"
+      },
+      "4096": {
+       "variant": "Pro"
+      }
+     }
+    }
+   ],
+   "variants": [
+    {
+     "mode": "model",
+     "any": [
+      "visual_transformer_blocks.0.visual_modulation_table"
+     ],
+     "text": "ImageSR"
+    }
+   ]
+  },
+  {
+   "id": "stable-cascade",
+   "any": [
+    "clf.1",
+    "down_blocks.0.0.channelwise"
+   ],
+   "arch": "STABLE CASCADE",
+   "variants": [
+    {
+     "any": [
+      "clip_txt_mapper"
+     ],
+     "text": "Stage C"
+    },
+    {
+     "none": [
+      "clip_txt_mapper"
+     ],
+     "mode": "model",
+     "text": "Stage B"
+    }
+   ]
+  },
+  {
+   "id": "ernie-image",
+   "any": [
+    "layers.0.mlp.linear_fc2"
+   ],
+   "arch": "ERNIE IMAGE"
+  },
+  {
+   "id": "svd",
+   "any": [
+    "input_blocks.1.0.time_stack",
+    "input_blocks.1.1.time_stack",
+    "time_mixer",
+    "down_blocks.0.resnets.0.temporal_res_block"
+   ],
+   "arch": "SVD"
+  },
+  {
+   "id": "sd-unet",
+   "mode": "model",
+   "any": [
+    "input_blocks.0.0",
+    "down_blocks.0.resnets.0"
+   ],
+   "any2": [
+    "output_blocks.0",
+    "up_blocks.0.resnets.0"
+   ],
+   "arch": "?",
+   "archFallback": "ANY",
+   "dims": [
+    {
+     "keys": [
+      "*attn2.to_k"
+     ],
+     "side": "in",
+     "group": "base",
+     "map": {
+      "768": {
+       "arch": "SD1.X"
+      },
+      "1024": {
+       "arch": "SD2.X"
+      },
+      "2048": {
+       "arch": "SDXL"
+      },
+      "1280": {
+       "arch": "SDXL REFINER"
+      }
+     }
+    },
+    {
+     "keys": [
+      "label_emb.0.0",
+      "add_embedding.linear_1"
+     ],
+     "side": "in",
+     "group": "base",
+     "map": {
+      "2816": {
+       "arch": "SDXL"
+      },
+      "2560": {
+       "arch": "SDXL REFINER"
+      }
+     }
+    },
+    {
+     "keys": [
+      "input_blocks.0.0",
+      "conv_in"
+     ],
+     "side": "in",
+     "map": {
+      "9": {
+       "variant": "Inpaint"
+      },
+      "8": {
+       "variant": "Instruct-Pix2Pix"
+      },
+      "5": {
+       "variant": "Depth"
+      }
+     }
+    }
+   ],
+   "variants": [
+    {
+     "ifArch": "SDXL",
+     "all": [
+      "input_blocks.7.1"
+     ],
+     "none": [
+      "input_blocks.7.1.transformer_blocks.9"
+     ],
+     "text": "verkleinert (SSD-1B/Vega)"
+    },
+    {
+     "hint": true,
+     "any": [
+      "input_blocks.4.1.transformer_blocks.1",
+      "down_blocks.1.attentions.0.transformer_blocks.1"
+     ],
+     "arch": "SDXL"
+    },
+    {
+     "hint": true,
+     "any": [
+      "input_blocks.1.1",
+      "down_blocks.0.attentions.0"
+     ],
+     "arch": "SD1.X"
+    }
+   ]
+  },
+  {
+   "id": "sd-unet-lora",
+   "mode": "lora",
+   "any": [
+    "input_blocks",
+    "output_blocks",
+    "middle_block",
+    "down_blocks",
+    "up_blocks",
+    "mid_block"
+   ],
+   "arch": "?",
+   "archFallback": "ANY",
+   "dims": [
+    {
+     "keys": [
+      "*attn2.to_k",
+      "*attn2.to_v"
+     ],
+     "side": "in",
+     "group": "base",
+     "map": {
+      "768": {
+       "arch": "SD1.X"
+      },
+      "1024": {
+       "arch": "SD2.X"
+      },
+      "2048": {
+       "arch": "SDXL"
+      },
+      "1280": {
+       "arch": "SDXL REFINER"
+      }
+     }
+    }
+   ],
+   "variants": [
+    {
+     "hint": true,
+     "any": [
+      "lora_te2",
+      "text_encoder_2",
+      "input_blocks.4.1.transformer_blocks.1",
+      "input_blocks.7.1.transformer_blocks.1",
+      "down_blocks.1.attentions.0.transformer_blocks.1",
+      "down_blocks.2.attentions.0.transformer_blocks.1"
+     ],
+     "arch": "SDXL"
+    },
+    {
+     "hint": true,
+     "any": [
+      "lora_te",
+      "input_blocks.1.1",
+      "down_blocks.0.attentions.0",
+      "output_blocks.11"
+     ],
+     "arch": "SD1.X"
+    }
+   ]
+  },
+  {
+   "id": "lora-attn-generic",
+   "mode": "lora",
+   "all": [
+    "transformer_blocks.0.attn1"
+   ],
+   "arch": "?",
+   "archFallback": "ANY",
+   "dims": [
+    {
+     "keys": [
+      "transformer_blocks.0.attn1.to_q",
+      "transformer_blocks.0.attn1.to_k",
+      "transformer_blocks.0.attn1.to_v"
+     ],
+     "side": "in",
+     "map": {
+      "2048": {
+       "arch": "LTX VIDEO"
+      },
+      "4096": {
+       "arch": "LTX-2"
+      },
+      "1152": {
+       "arch": "PIXART"
+      },
+      "2240": {
+       "arch": "SANA"
+      },
+      "1920": {
+       "arch": "COGVIDEOX"
+      }
+     }
+    },
+    {
+     "keys": [
+      "transformer_blocks"
+     ],
+     "side": "count",
+     "ifArch": "LTX-2",
+     "map": {
+      "28": {
+       "arch": "COGVIEW4"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "ltx2-connectors",
+   "view": "raw",
+   "mode": "model",
+   "any": [
+    "audio_connector",
+    "video_connector"
+   ],
+   "arch": "LTX-2",
+   "type": "TEXT ENCODER",
+   "details": "Text-Connector"
+  },
+  {
+   "id": "latent-upscaler",
+   "view": "raw",
+   "mode": "model",
+   "all": [
+    "initial_conv",
+    "post_upsample_res_blocks.0"
+   ],
+   "arch": "?",
+   "archFallback": "ANY",
+   "type": "UPSCALER",
+   "details": "Latent-Upscaler",
+   "dims": [
+    {
+     "keys": [
+      "initial_conv"
+     ],
+     "side": "in",
+     "map": {
+      "128": {
+       "arch": "LTX VIDEO"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "audio-encoder",
+   "view": "raw",
+   "mode": "model",
+   "any": [
+    "wav2vec2.encoder",
+    "encoder.layers.0.attention.k_proj",
+    "feature_projection"
+   ],
+   "arch": "ANY",
+   "type": "AUDIO ENCODER",
+   "variants": [
+    {
+     "any": [
+      "wav2vec2"
+     ],
+     "text": "wav2vec2"
+    }
+   ]
+  },
+  {
+   "id": "minimax-h3-vae",
+   "mode": "model",
+   "view": "raw",
+   "any": [
+    "decoder.transformer_blocks.0.scale1",
+    "decoder.blocks.0.scale1"
+   ],
+   "type": "VAE",
+   "details": "Video/Image",
+   "arch": "MINIMAX H3"
+  },
+  {
+   "id": "minimax-h3-audio-vae",
+   "mode": "model",
+   "view": "raw",
+   "any": [
+    "pre_block.attn.zero_k_bias",
+    "pre_block.attn"
+   ],
+   "any2": [
+    "mean_proj",
+    "logs_proj"
+   ],
+   "type": "VAE",
+   "details": "Audio",
+   "arch": "MINIMAX H3"
+  },
+  {
+   "id": "minimax-music3-vae",
+   "mode": "model",
+   "view": "raw",
+   "all": [
+    "dec_in_proj",
+    "decoder.model.0"
+   ],
+   "type": "VAE",
+   "details": "Audio",
+   "arch": "MINIMAX MUSIC 3"
+  },
+  {
+   "id": "minimax-h3-latent-upscaler",
+   "mode": "model",
+   "view": "raw",
+   "all": [
+    "conv_in",
+    "in_blocks.0.in_layers.0",
+    "out_blocks.0.in_layers.0"
+   ],
+   "type": "UPSCALER",
+   "details": "Latent-Upscaler",
+   "dims": [
+    {
+     "keys": [
+      "conv_in"
+     ],
+     "side": "in",
+     "required": true,
+     "map": {
+      "24": {}
+     }
+    }
+   ],
+   "arch": "MINIMAX H3"
+  },
+  {
+   "id": "mage-vae",
+   "mode": "model",
+   "view": "raw",
+   "any": [
+    "student.dconv_encoder"
+   ],
+   "type": "VAE",
+   "arch": "MAGE-FLOW"
+  },
+  {
+   "id": "seedvr2-vae",
+   "mode": "model",
+   "view": "raw",
+   "any": [
+    "decoder.up_blocks.2.upsamplers.0.upscale_conv"
+   ],
+   "type": "VAE",
+   "arch": "SEEDVR2"
+  },
+  {
+   "id": "ltx-diffusion-vae",
+   "mode": "model",
+   "view": "raw",
+   "any": [
+    "decoder.conv_in_x_t",
+    "vae.decoder.conv_in_x_t"
+   ],
+   "type": "VAE",
+   "details": "Diffusion-VAE",
+   "arch": "LTX-2"
+  },
+  {
+   "id": "ace-step-vae",
+   "mode": "model",
+   "view": "raw",
+   "any": [
+    "vocoder.backbone.channel_layers"
+   ],
+   "type": "VAE",
+   "details": "Audio",
+   "arch": "ACE-STEP"
+  },
+  {
+   "id": "hunyuan3d-vae",
+   "mode": "model",
+   "view": "raw",
+   "any": [
+    "geo_decoder.cross_attn_decoder"
+   ],
+   "type": "VAE",
+   "arch": "HUNYUAN 3D"
+  },
+  {
+   "id": "trellis2-vae",
+   "mode": "model",
+   "view": "raw",
+   "any": [
+    "shape_dec.blocks.1",
+    "txt_dec.blocks.3"
+   ],
+   "type": "VAE",
+   "arch": "TRELLIS 2"
+  },
+  {
+   "id": "vae-ltx",
+   "view": "raw",
+   "mode": "model",
+   "any": [
+    "per_channel_statistics",
+    "vae.per_channel_statistics"
+   ],
+   "arch": "LTX VIDEO",
+   "type": "VAE",
+   "variants": [
+    {
+     "any": [
+      "audio_vae",
+      "vocoder"
+     ],
+     "arch": "LTX-2",
+     "force": true
+    }
+   ]
+  },
+  {
+   "id": "vae-wan",
+   "view": "raw",
+   "mode": "model",
+   "any": [
+    "decoder.head.0.gamma",
+    "encoder.downsamples.0",
+    "decoder.upsamples.0"
+   ],
+   "arch": "WAN",
+   "type": "VAE",
+   "dims": [
+    {
+     "keys": [
+      "conv2",
+      "decoder.conv1"
+     ],
+     "side": "in",
+     "map": {
+      "16": {
+       "variant": "Wan 2.1 / Qwen Image"
+      },
+      "48": {
+       "variant": "Wan 2.2 (5B)"
+      },
+      "64": {
+       "arch": "QWEN IMAGE 2.1"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "vae-wan-diffusers",
+   "mode": "model",
+   "view": "raw",
+   "all": [
+    "decoder.mid_block.resnets.0.norm1.gamma",
+    "decoder.conv_in"
+   ],
+   "type": "VAE",
+   "archFallback": "WAN",
+   "dims": [
+    {
+     "keys": [
+      "decoder.conv_in"
+     ],
+     "side": "in",
+     "required": true,
+     "map": {
+      "16": {
+       "arch": "WAN",
+       "variant": "Wan 2.1 / Qwen Image"
+      },
+      "48": {
+       "arch": "WAN",
+       "variant": "Wan 2.2 (5B)"
+      },
+      "64": {
+       "arch": "QWEN IMAGE 2.1"
+      }
+     }
+    }
+   ],
+   "arch": "?"
+  },
+  {
+   "id": "vae-hunyuan",
+   "view": "raw",
+   "mode": "model",
+   "any": [
+    "decoder.conv_in.conv"
+   ],
+   "arch": "?",
+   "type": "VAE",
+   "archFallback": "ANY",
+   "dims": [
+    {
+     "keys": [
+      "decoder.conv_in.conv"
+     ],
+     "side": "ndim",
+     "map": {
+      "5": {
+       "arch": "HUNYUAN VIDEO"
+      },
+      "4": {
+       "variant": "Audio-/2D-VAE"
+      }
+     }
+    },
+    {
+     "keys": [
+      "decoder.conv_in.conv"
+     ],
+     "side": "in",
+     "map": {
+      "32": {
+       "arch": "HUNYUAN VIDEO 1.5"
+      },
+      "128": {
+       "arch": "LTX VIDEO"
+      }
+     }
+    }
+   ],
+   "variants": [
+    {
+     "any": [
+      "decoder.mid_block.resnets.0.norm1.norm_layer"
+     ],
+     "arch": "COGVIDEOX",
+     "force": true
+    }
+   ]
+  },
+  {
+   "id": "vae",
+   "view": "raw",
+   "mode": "model",
+   "any": [
+    "encoder.down.0.block.0.conv1",
+    "encoder.down_blocks.0.resnets.0.conv1",
+    "first_stage_model.encoder.down.0.block.0.conv1",
+    "vae.encoder.down.0.block.0.conv1"
+   ],
+   "arch": "?",
+   "archFallback": "SD/SDXL",
+   "type": "VAE",
+   "dims": [
+    {
+     "keys": [
+      "decoder.conv_in",
+      "first_stage_model.decoder.conv_in",
+      "vae.decoder.conv_in"
+     ],
+     "side": "ndim",
+     "map": {
+      "5": {
+       "variant": "3D/Video"
+      }
+     }
+    },
+    {
+     "keys": [
+      "decoder.conv_in",
+      "first_stage_model.decoder.conv_in",
+      "vae.decoder.conv_in"
+     ],
+     "side": "in",
+     "map": {
+      "4": {
+       "variant": "4 Kanäle (SD1.5/SDXL)"
+      },
+      "16": {
+       "arch": "FLUX",
+       "variant": "16 Kanäle (Flux.1 / SD3 / Z-Image)"
+      },
+      "32": {
+       "arch": "FLUX2",
+       "variant": "32 Kanäle (Flux.2 / Flux.3 / Ideogram 4)"
+      },
+      "64": {
+       "arch": "HUNYUAN IMAGE",
+       "variant": "64 Kanäle (Hunyuan Image 2.1)"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "taesd",
+   "view": "raw",
+   "mode": "model",
+   "maxTensors": 400,
+   "any": [
+    "encoder.1.conv.0",
+    "decoder.3.conv.0",
+    "1.conv.0",
+    "3.conv.0",
+    "encoder.layers.1.conv.0",
+    "decoder.layers.3.conv.0"
+   ],
+   "arch": "?",
+   "archFallback": "ANY",
+   "type": "VAE",
+   "details": "Tiny-AE (TAESD)"
+  },
+  {
+   "id": "clip-full",
+   "view": "raw",
+   "mode": "model",
+   "all": [
+    "text_model.encoder.layers.0",
+    "vision_model.encoder.layers.0"
+   ],
+   "arch": "ANY",
+   "type": "CLIP VISION",
+   "details": "volles CLIP (Text + Bild)"
+  },
+  {
+   "id": "clip-vision",
+   "view": "raw",
+   "mode": "model",
+   "any": [
+    "vision_model.embeddings.patch_embedding",
+    "visual.conv1",
+    "vision_model.encoder.layers.0"
+   ],
+   "arch": "ANY",
+   "type": "CLIP VISION",
+   "dims": [
+    {
+     "keys": [
+      "vision_model.embeddings.patch_embedding",
+      "visual.conv1"
+     ],
+     "side": "out",
+     "map": {
+      "1024": {
+       "variant": "ViT-L/14"
+      },
+      "1280": {
+       "variant": "ViT-H/14"
+      },
+      "1664": {
+       "variant": "ViT-bigG/14"
+      },
+      "1152": {
+       "variant": "SigLIP so400m"
+      },
+      "768": {
+       "variant": "ViT-B"
+      }
+     }
+    }
+   ],
+   "variants": [
+    {
+     "any": [
+      "vision_model.head"
+     ],
+     "text": "SigLIP"
+    }
+   ],
+   "none": [
+    "model.layers.0.input_layernorm",
+    "language_model.model.layers.0.input_layernorm",
+    "model.language_model.layers.0.input_layernorm"
+   ]
+  },
+  {
+   "id": "clip-text",
+   "view": "raw",
+   "mode": "model",
+   "any": [
+    "text_model.encoder.layers.0.self_attn.q_proj",
+    "transformer.text_model.encoder.layers.0"
+   ],
+   "arch": "ANY",
+   "type": "TEXT ENCODER",
+   "dims": [
+    {
+     "keys": [
+      "text_model.encoder.layers.0.self_attn.q_proj",
+      "transformer.text_model.encoder.layers.0.self_attn.q_proj"
+     ],
+     "side": "out",
+     "map": {
+      "768": {
+       "variant": "CLIP-L (SD1.5, SDXL, Flux, SD3)"
+      },
+      "1024": {
+       "variant": "OpenCLIP-H (SD2)"
+      },
+      "1280": {
+       "variant": "OpenCLIP-G (SDXL, SD3)"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "openclip-text",
+   "view": "raw",
+   "mode": "model",
+   "any": [
+    "transformer.resblocks.0.attn"
+   ],
+   "arch": "ANY",
+   "type": "TEXT ENCODER",
+   "dims": [
+    {
+     "keys": [
+      "transformer.resblocks.0.attn.out_proj"
+     ],
+     "side": "out",
+     "map": {
+      "1024": {
+       "variant": "OpenCLIP-H (SD2)"
+      },
+      "1280": {
+       "variant": "OpenCLIP-G (SDXL)"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "t5",
+   "view": "raw",
+   "mode": "model",
+   "any": [
+    "encoder.block.0.layer.0.SelfAttention.q"
+   ],
+   "arch": "ANY",
+   "type": "TEXT ENCODER",
+   "dims": [
+    {
+     "keys": [
+      "shared",
+      "encoder.embed_tokens"
+     ],
+     "side": "out",
+     "map": {
+      "256384": {
+       "variant": "UMT5-XXL (Wan)"
+      }
+     }
+    },
+    {
+     "keys": [
+      "encoder.block.0.layer.0.SelfAttention.q"
+     ],
+     "side": "in",
+     "map": {
+      "4096": {
+       "variant": "T5-XXL"
+      },
+      "2048": {
+       "variant": "T5-XL"
+      },
+      "1024": {
+       "variant": "T5-Large"
+      },
+      "768": {
+       "variant": "T5-Base"
+      },
+      "1472": {
+       "variant": "ByT5-Small"
+      }
+     }
+    }
+   ],
+   "variants": [
+    {
+     "any": [
+      "encoder.block.1.layer.0.SelfAttention.relative_attention_bias"
+     ],
+     "text": "UMT5-Variante (z. B. Wan, AuraFlow)"
+    }
+   ]
+  },
+  {
+   "id": "te-qwen3-vl",
+   "mode": "model",
+   "view": "raw",
+   "any": [
+    "model.visual.deepstack_merger_list.0",
+    "visual.deepstack_merger_list.0"
+   ],
+   "type": "TEXT ENCODER",
+   "details": "Qwen3-VL",
+   "dims": [
+    {
+     "keys": [
+      "model.language_model.embed_tokens",
+      "model.embed_tokens",
+      "language_model.model.embed_tokens",
+      "language_model.embed_tokens",
+      "embed_tokens"
+     ],
+     "side": "in",
+     "map": {
+      "2048": {
+       "variant": "≈2B"
+      },
+      "2560": {
+       "variant": "≈4B (z. B. Flux.3 Klein, Krea 2, SANA-Video 2.5)"
+      },
+      "4096": {
+       "variant": "≈8B (z. B. Ideogram 4)"
+      },
+      "5120": {
+       "variant": "≈32B (z. B. MiniMax H3)"
+      }
+     }
+    }
+   ],
+   "arch": "ANY"
+  },
+  {
+   "id": "te-qwen35",
+   "mode": "model",
+   "view": "raw",
+   "any": [
+    "model.language_model.layers.0.linear_attn",
+    "model.layers.0.linear_attn"
+   ],
+   "type": "TEXT ENCODER",
+   "details": "Qwen3.5",
+   "dims": [
+    {
+     "keys": [
+      "model.language_model.layers.0.input_layernorm",
+      "model.layers.0.input_layernorm"
+     ],
+     "side": "in",
+     "map": {
+      "1024": {
+       "variant": "≈0.8B"
+      },
+      "2048": {
+       "variant": "≈2B"
+      },
+      "2560": {
+       "variant": "≈4B"
+      },
+      "4096": {
+       "variant": "≈9B"
+      },
+      "5120": {
+       "variant": "≈27B"
+      }
+     }
+    }
+   ],
+   "arch": "ANY"
+  },
+  {
+   "id": "te-gemma4-31b",
+   "mode": "model",
+   "view": "raw",
+   "any": [
+    "model.layers.0.post_feedforward_layernorm"
+   ],
+   "type": "TEXT ENCODER",
+   "details": "Gemma 4 31B",
+   "all": [
+    "model.layers.59.self_attn.q_norm"
+   ],
+   "arch": "ANY"
+  },
+  {
+   "id": "te-gemma4-12b",
+   "mode": "model",
+   "view": "raw",
+   "any": [
+    "model.layers.0.post_feedforward_layernorm"
+   ],
+   "type": "TEXT ENCODER",
+   "details": "Gemma 4 12B (z. B. LTX 2.5)",
+   "all": [
+    "model.layers.47.self_attn.q_norm"
+   ],
+   "none": [
+    "model.layers.5.self_attn.v_proj"
+   ],
+   "arch": "ANY"
+  },
+  {
+   "id": "te-gemma4-e4b",
+   "mode": "model",
+   "view": "raw",
+   "any": [
+    "model.layers.0.post_feedforward_layernorm"
+   ],
+   "type": "TEXT ENCODER",
+   "details": "Gemma 4 E4B",
+   "all": [
+    "model.layers.41.self_attn.q_norm"
+   ],
+   "none": [
+    "model.layers.42.self_attn.q_norm"
+   ],
+   "arch": "ANY"
+  },
+  {
+   "id": "te-gemma4-e2b",
+   "mode": "model",
+   "view": "raw",
+   "any": [
+    "model.layers.0.post_feedforward_layernorm"
+   ],
+   "type": "TEXT ENCODER",
+   "details": "Gemma 4 E2B",
+   "all": [
+    "model.layers.34.self_attn.q_norm"
+   ],
+   "none": [
+    "model.layers.35.self_attn.q_norm"
+   ],
+   "arch": "ANY"
+  },
+  {
+   "id": "te-gpt-oss",
+   "mode": "model",
+   "view": "raw",
+   "any": [
+    "layers.0.self_attn.sinks",
+    "model.layers.0.self_attn.sinks"
+   ],
+   "type": "TEXT ENCODER",
+   "details": "GPT-OSS 20B (z. B. Lens)",
+   "arch": "ANY"
+  },
+  {
+   "id": "te-ming",
+   "mode": "model",
+   "view": "raw",
+   "any": [
+    "thinker.layers.1.mlp.image_gate"
+   ],
+   "type": "TEXT ENCODER",
+   "details": "Ming Image",
+   "arch": "ANY"
+  },
+  {
+   "id": "llm-text-encoder",
+   "view": "raw",
+   "mode": "model",
+   "any": [
+    "model.embed_tokens",
+    "embed_tokens",
+    "language_model.model.embed_tokens",
+    "model.language_model.embed_tokens",
+    "model.layers.0.self_attn.q_proj",
+    "model.language_model.layers.0.self_attn.q_proj"
+   ],
+   "arch": "ANY",
+   "type": "TEXT ENCODER",
+   "dims": [
+    {
+     "keys": [
+      "model.embed_tokens",
+      "embed_tokens",
+      "language_model.model.embed_tokens",
+      "model.language_model.embed_tokens"
+     ],
+     "side": "out",
+     "label": "Vokabular {0}",
+     "map": {
+      "151936": {
+       "variant": "Qwen"
+      },
+      "131072": {
+       "variant": "Mistral"
+      },
+      "128256": {
+       "variant": "Llama 3"
+      },
+      "256000": {
+       "variant": "Gemma 2"
+      },
+      "262144": {
+       "variant": "Gemma 3"
+      },
+      "262208": {
+       "variant": "Gemma 3"
+      },
+      "128320": {
+       "variant": "Llama 3 (LLaVA)"
+      }
+     }
+    },
+    {
+     "keys": [
+      "model.embed_tokens",
+      "embed_tokens",
+      "language_model.model.embed_tokens",
+      "model.language_model.embed_tokens"
+     ],
+     "side": "in",
+     "label": "Breite {0}",
+     "map": {
+      "2560": {
+       "variant": "≈4B (z. B. Qwen3-4B für Z-Image / Flux.2 Klein 4B)"
+      },
+      "4096": {
+       "variant": "≈8B (z. B. Qwen3-8B für Flux.2 Klein 9B, Llama 3 8B für HiDream)"
+      },
+      "3584": {
+       "variant": "≈7B (z. B. Qwen2.5-VL 7B für Qwen Image)"
+      },
+      "5120": {
+       "variant": "≈24B (z. B. Mistral Small für Flux.2 Dev)"
+      },
+      "2304": {
+       "variant": "≈2B (z. B. Gemma 2 2B für Lumina 2)"
+      },
+      "3840": {
+       "variant": "≈12B (z. B. Gemma 3 12B für LTX-2)"
+      },
+      "2048": {
+       "variant": "≈1.7B"
+      },
+      "3072": {
+       "variant": "≈3B (z. B. Ministral 3 für Ernie Image)"
+      }
+     }
+    }
+   ],
+   "variants": [
+    {
+     "any": [
+      "visual",
+      "model.visual"
+     ],
+     "text": "mit Bild-Encoder (VL)"
+    }
+   ]
+  },
+  {
+   "id": "upscaler",
+   "view": "raw",
+   "mode": "model",
+   "any": [
+    "conv_first",
+    "model.1.sub.0.rdb1",
+    "rrdb_trunk",
+    "body.0.rdb1",
+    "conv_after_body",
+    "upconv1"
+   ],
+   "none": [
+    "input_blocks",
+    "down_blocks",
+    "encoder.down"
+   ],
+   "arch": "ANY",
+   "type": "UPSCALER"
+  },
+  {
+   "id": "safety-checker",
+   "view": "raw",
+   "mode": "model",
+   "any": [
+    "special_care_embeds",
+    "concept_embeds"
+   ],
+   "arch": "ANY",
+   "type": "SAFETY CHECKER"
+  },
+  {
+   "id": "lora-text-encoder-only",
+   "view": "raw",
+   "mode": "lora",
+   "any": [
+    "lora_te",
+    "lora_te1",
+    "lora_te2",
+    "text_encoder",
+    "text_encoder_2"
+   ],
+   "arch": "?",
+   "archFallback": "ANY",
+   "variants": [
+    {
+     "hint": true,
+     "any": [
+      "lora_te2",
+      "text_encoder_2"
+     ],
+     "arch": "SDXL"
+    },
+    {
+     "hint": true,
+     "any": [
+      "lora_te"
+     ],
+     "arch": "SD1.X"
+    }
+   ]
+  }
+ ],
+ "metaRules": [
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "flux-3",
+    "flux.3",
+    "flux3",
+    "flux_3"
+   ],
+   "arch": "FLUX3"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "qwen-image-2.1",
+    "qwen_image_2.1",
+    "qwen_image21",
+    "qwen-image-21"
+   ],
+   "arch": "QWEN IMAGE 2.1"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "krea2",
+    "krea-2",
+    "krea_2"
+   ],
+   "arch": "KREA 2"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "ideogram"
+   ],
+   "arch": "IDEOGRAM 4"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "minimax-h3",
+    "minimax_h3"
+   ],
+   "arch": "MINIMAX H3"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "ltx-2",
+    "ltx2",
+    "ltx_2"
+   ],
+   "arch": "LTX-2"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "hunyuan-image",
+    "hunyuan_image"
+   ],
+   "arch": "HUNYUAN IMAGE"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "anima"
+   ],
+   "arch": "ANIMA"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "stable-diffusion-xl-v1-refiner"
+   ],
+   "arch": "SDXL REFINER"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "stable-diffusion-xl",
+    "sdxl"
+   ],
+   "arch": "SDXL"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "stable-diffusion-v2"
+   ],
+   "arch": "SD2.X"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "stable-diffusion-v1"
+   ],
+   "arch": "SD1.X"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "stable-diffusion-v3",
+    "stable-diffusion-3"
+   ],
+   "arch": "SD 3.5"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "flux-2",
+    "flux.2",
+    "flux2"
+   ],
+   "arch": "FLUX2"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "chroma"
+   ],
+   "arch": "CHROMA"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "flux"
+   ],
+   "arch": "FLUX"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "z-image",
+    "zimage"
+   ],
+   "arch": "Z-IMAGE"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "qwen-image",
+    "qwen_image"
+   ],
+   "arch": "QWEN IMAGE"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "wan"
+   ],
+   "arch": "WAN"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "hunyuan-video",
+    "hunyuan_video"
+   ],
+   "arch": "HUNYUAN VIDEO"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "ltx"
+   ],
+   "arch": "LTX VIDEO"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "lumina"
+   ],
+   "arch": "LUMINA 2"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "hidream"
+   ],
+   "arch": "HIDREAM"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "auraflow"
+   ],
+   "arch": "AURAFLOW"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "pixart"
+   ],
+   "arch": "PIXART"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "sana"
+   ],
+   "arch": "SANA"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "cogview4"
+   ],
+   "arch": "COGVIEW4"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "/lora"
+   ],
+   "type": "LORA"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "/textual-inversion"
+   ],
+   "type": "EMBEDDING"
+  },
+  {
+   "key": "modelspec.architecture",
+   "contains": [
+    "/vae",
+    "-ae"
+   ],
+   "type": "VAE"
+  },
+  {
+   "key": "ss_base_model_version",
+   "contains": [
+    "flux-3",
+    "flux.3",
+    "flux3",
+    "flux_3"
+   ],
+   "arch": "FLUX3"
+  },
+  {
+   "key": "ss_base_model_version",
+   "contains": [
+    "qwen-image-2.1",
+    "qwen_image_2.1",
+    "qwen_image21",
+    "qwen-image-21"
+   ],
+   "arch": "QWEN IMAGE 2.1"
+  },
+  {
+   "key": "ss_base_model_version",
+   "contains": [
+    "krea2",
+    "krea-2",
+    "krea_2"
+   ],
+   "arch": "KREA 2"
+  },
+  {
+   "key": "ss_base_model_version",
+   "contains": [
+    "ideogram"
+   ],
+   "arch": "IDEOGRAM 4"
+  },
+  {
+   "key": "ss_base_model_version",
+   "contains": [
+    "minimax-h3",
+    "minimax_h3"
+   ],
+   "arch": "MINIMAX H3"
+  },
+  {
+   "key": "ss_base_model_version",
+   "contains": [
+    "ltx-2",
+    "ltx2",
+    "ltx_2"
+   ],
+   "arch": "LTX-2"
+  },
+  {
+   "key": "ss_base_model_version",
+   "contains": [
+    "hunyuan-image",
+    "hunyuan_image"
+   ],
+   "arch": "HUNYUAN IMAGE"
+  },
+  {
+   "key": "ss_base_model_version",
+   "contains": [
+    "anima"
+   ],
+   "arch": "ANIMA"
+  },
+  {
+   "key": "ss_base_model_version",
+   "contains": [
+    "sdxl"
+   ],
+   "arch": "SDXL"
+  },
+  {
+   "key": "ss_base_model_version",
+   "contains": [
+    "sd_v2",
+    "sd_2",
+    "sd2"
+   ],
+   "arch": "SD2.X"
+  },
+  {
+   "key": "ss_base_model_version",
+   "contains": [
+    "sd_v1",
+    "sd_1",
+    "sd1"
+   ],
+   "arch": "SD1.X"
+  },
+  {
+   "key": "ss_base_model_version",
+   "contains": [
+    "flux2",
+    "flux_2"
+   ],
+   "arch": "FLUX2"
+  },
+  {
+   "key": "ss_base_model_version",
+   "contains": [
+    "chroma"
+   ],
+   "arch": "CHROMA"
+  },
+  {
+   "key": "ss_base_model_version",
+   "contains": [
+    "flux"
+   ],
+   "arch": "FLUX"
+  },
+  {
+   "key": "ss_base_model_version",
+   "contains": [
+    "sd3"
+   ],
+   "arch": "SD 3.5"
+  },
+  {
+   "key": "ss_base_model_version",
+   "contains": [
+    "lumina"
+   ],
+   "arch": "LUMINA 2"
+  },
+  {
+   "key": "ss_base_model_version",
+   "contains": [
+    "z_image",
+    "zimage",
+    "z-image"
+   ],
+   "arch": "Z-IMAGE"
+  },
+  {
+   "key": "ss_base_model_version",
+   "contains": [
+    "qwen"
+   ],
+   "arch": "QWEN IMAGE"
+  },
+  {
+   "key": "ss_base_model_version",
+   "contains": [
+    "wan"
+   ],
+   "arch": "WAN"
+  },
+  {
+   "key": "ss_base_model_version",
+   "contains": [
+    "hunyuan"
+   ],
+   "arch": "HUNYUAN VIDEO"
+  },
+  {
+   "key": "ss_v2",
+   "contains": [
+    "true"
+   ],
+   "arch": "SD2.X"
+  },
+  {
+   "key": "ss_network_module",
+   "contains": [
+    "lora",
+    "lycoris"
+   ],
+   "type": "LORA"
+  }
+ ]
+}
