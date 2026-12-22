@@ -1,5 +1,5 @@
 {
- "version": 2,
+ "version": 3,
  "updated": "2026-12-22",
  "description": "JMX TensorCompactor – Erkennungs-Regeln. Signaturen und Formen nach dem Vorbild von ComfyUI (model_detection.py) und InvokeAI (model_manager/configs), eigenständig formuliert.",
  "updateUrl": "",
